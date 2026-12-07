@@ -1143,7 +1143,7 @@ const E2_GYM = {
     ],
   },
   light_a: {
-    title: 'Gym suave A (reentrada)', duration: 40,
+    title: 'Gym suave', duration: 40,
     blocks: [
       { name: 'Entrada en calor', exercises: [{ name: 'Bici', sets: '5 min' }]},
       { name: 'Bloque Olímpico', exercises: [
@@ -1158,23 +1158,6 @@ const E2_GYM = {
         { name: 'Face pull', sets: '3 × 15', key: 'facepull', start: 20 },
         { name: 'Dead bug', sets: '3 × 8 c/lado' },
         { name: 'Caminar con mancuernas pesadas (farmer carry)', sets: '3 × 40 m', key: 'farmer', start: 16 },
-      ]},
-    ],
-  },
-  light_b: {
-    title: 'Gym suave B (reentrada)', duration: 40,
-    blocks: [
-      { name: 'Entrada en calor', exercises: [{ name: 'Bici', sets: '5 min' }]},
-      { name: 'Bloque de Fuerza', exercises: [
-        { name: 'Peso muerto rumano con mancuernas', sets: '3 × 10', key: 'rdl_db', start: 14, note: 'Kg por mano. Que te sobren 4 repeticiones.' },
-        { name: 'Dominadas', sets: '3 × 6', key: 'pullups', start: 0 },
-        { name: 'Press militar de pie con barra', sets: '3 × 8', key: 'military_bar', start: 15 },
-      ]},
-      { name: 'Correctivos', exercises: [
-        { name: 'Caminar con UNA mancuerna (suitcase carry)', sets: '3 × 30 m c/lado', note: 'Sin inclinarte hacia el peso.' },
-        { name: 'Plancha frontal', sets: '3 × 45 seg' },
-        { name: 'Peso muerto rumano a una pierna', sets: '2 × 8 c/pierna', note: 'Cadera nivelada, rodilla sin irse adentro.' },
-        { name: 'Plancha Copenhague (de lado, pie arriba en banco)', sets: '2 × 20 seg c/lado' },
       ]},
     ],
   },
@@ -1203,23 +1186,23 @@ function getE2TrailSession(sessionId, sw) {
       2: { title: 'Cuesta: 5 subidas de 3 min', minutes: '55', desnivel: 'cuesta 6–12 %', steps: ['15 min trote suave + 4 aceleraciones de 20 seg', '5 × 3 min subiendo fuerte (más de 184 al final de cada una)', 'Bajás caminando o trotando muy suave = descanso', '10 min suave de vuelta'] },
       3: { title: 'Cuesta: 6 subidas de 3 min', minutes: '60', desnivel: 'cuesta 6–12 %', steps: ['15 min trote suave + 4 aceleraciones de 20 seg', '6 × 3 min subiendo fuerte', 'Bajás caminando = descanso', '10 min suave de vuelta'] },
       4: { title: 'Semana suave: 4 subidas de 3 min', minutes: '45', desnivel: 'cuesta 6–12 %', steps: ['15 min trote suave', '4 × 3 min subiendo fuerte', '10 min suave de vuelta'] },
-      5: { title: 'Cuesta larga: 3 subidas de 10 min', minutes: '65', desnivel: 'subida larga', steps: ['15 min trote suave', '3 × 10 min subiendo a ritmo exigente pero sostenido (171–184)', '4 min bajando suave entre cada una', '10 min suave de vuelta'], focus: 'Es el ritmo de las subidas largas de la carrera.' },
-      6: { title: 'Cuesta: 5 subidas de 4 min', minutes: '60', desnivel: 'cuesta 6–12 %', steps: ['15 min trote suave', '5 × 4 min subiendo fuerte', 'Bajás caminando = descanso', '10 min suave de vuelta'] },
+      5: { title: 'Cuesta: 5 subidas de 4 min', minutes: '60', desnivel: 'cuesta 6–12 %', steps: ['15 min trote suave + 4 aceleraciones de 20 seg', '5 × 4 min subiendo fuerte', 'Bajás caminando = descanso', '10 min suave de vuelta'] },
+      6: { title: 'Cuesta larga: 3 subidas de 10 min', minutes: '65', desnivel: 'subida larga', steps: ['15 min trote suave', '3 × 10 min subiendo a ritmo exigente pero sostenido (171–184)', '4 min bajando suave entre cada una', '10 min suave de vuelta'], focus: 'Es el ritmo de las subidas largas de la carrera.' },
+      7: { title: 'Cuesta: 5 subidas de 4 min', minutes: '60', desnivel: 'cuesta 6–12 %', steps: ['15 min trote suave', '5 × 4 min subiendo fuerte', 'Bajás caminando = descanso', '10 min suave de vuelta'] },
     },
     t_long: {
       1: { title: 'Largo: 1 h 45', minutes: '105', desnivel: '+600 m', steps: ['Todo suave (menos de 158)', 'Subidas caminando fuerte', 'Comé algo cada 30 min'] },
       2: { title: 'Largo: 2 h con chaleco', minutes: '120', desnivel: '+800 m', steps: ['Chaleco cargado como en carrera', 'Menos de 158 en lo plano, subidas caminando', 'Comé algo cada 30 min', 'Si vas a usar bastones, empezá hoy'] },
       3: { title: 'Largo: 2 h 30 — ensayo de comida', minutes: '150', desnivel: '+1.000 m', steps: ['Chaleco cargado', 'Probá exactamente los geles/comida de la carrera: 60–80 g de carbohidrato por hora', '2–3 bajadas técnicas largas, controladas'] },
       4: { title: 'Semana suave: 1 h 30', minutes: '90', desnivel: '+500 m', steps: ['Todo suave, sin apurarte'] },
-      5: { title: '🏁 Simulacro: 3 h', minutes: '180', desnivel: '+1.200–1.400 m', steps: ['Ropa, chaleco, bastones y comida de carrera', 'Primera hora muy tranquila (menos de 158)', 'Comé cada 20–30 min desde el minuto 30', 'Última hora: si te sentís bien, subí el ritmo en las subidas'], focus: 'El ensayo general. Anotá qué funcionó y qué no.' },
-      6: { title: 'Largo: 2 h con bajadas', minutes: '120', desnivel: '+900 m', steps: ['Suave en lo plano', 'Practicá bajadas técnicas: pasos cortos y rápidos'] },
+      5: { title: 'Largo: 2 h 30 con desnivel', minutes: '150', desnivel: '+1.100 m', steps: ['Chaleco y comida de carrera', 'Subidas caminando fuerte, bajadas controladas', 'Última media hora: si te sentís bien, apretá en las subidas'] },
+      6: { title: '🏁 Simulacro: 3 h', minutes: '180', desnivel: '+1.200–1.400 m', steps: ['Ropa, chaleco, bastones y comida de carrera', 'Primera hora muy tranquila (menos de 158)', 'Comé cada 20–30 min desde el minuto 30', 'Última hora: si te sentís bien, subí el ritmo en las subidas'], focus: 'El ensayo general. Anotá qué funcionó y qué no.' },
+      7: { title: 'Largo: 2 h con bajadas', minutes: '120', desnivel: '+900 m', steps: ['Suave en lo plano', 'Practicá bajadas técnicas: pasos cortos y rápidos'] },
     },
     t_easy: {
       default: { title: 'Trail suave con subida', minutes: '45', desnivel: '+300 m', steps: ['Todo por debajo de 158', 'Subidas caminando', 'Si no podés: surf o 30 min de core (plancha, dead bug, caminar con mancuerna)'] },
       4: { title: 'Trote suave en llano', minutes: '30', desnivel: 'llano', steps: ['Todo por debajo de 158'] },
     },
-    w0_easy: { default: { title: 'Trote suave 30 min', minutes: '30', desnivel: 'llano', steps: ['Solo si la rodilla no molesta al bajar escaleras', 'Si molesta: 30 min de bici'] } },
-    w0_long: { default: { title: 'Trail suave 1 h', minutes: '60', desnivel: '+300 m', steps: ['Todo por debajo de 158', 'Bajadas tranquilas', 'Probate el chaleco ajustado'] } },
     w7_tue: { default: { title: 'Activación 40 min', minutes: '40', desnivel: 'algo de cuesta', steps: ['40 min suave', 'Dentro: 4 × 2 min subiendo a ritmo exigente (171–184)'] } },
     w7_thu: { default: { title: 'Trote 30 min', minutes: '30', desnivel: 'llano', steps: ['30 min suave + 4 aceleraciones de 20 seg', 'Revisá el equipo completo'] } },
     w7_sat: { default: { title: 'Trote 15 min + preparar todo', minutes: '15', desnivel: 'llano', steps: ['15 min suave + 3 aceleraciones de 20 seg', 'Dejá listos chaleco, geles y ropa', 'Cena temprano y con poca fibra'] } },
@@ -1245,31 +1228,13 @@ const E2_DEFAULT_DAYS = {
   ]},
 };
 
-// Semana a semana (0 = reentrada … 7 = carrera, 8 = recuperación)
+// Semana a semana: índice 0 = Semana 1 … índice 7 = Semana 8 (carrera), índice 8 = recuperación
 const E2_WEEKS = [
-  { label: 'Reentrada', kind: 'reentrada', vol: 1,
-    goal: 'Ver cómo están la espalda y la rodilla y acostumbrarte a sesiones cortas.',
-    gym: 'Dos sesiones suaves de 40 min.', trail: 'Trote suave 30 min y trail suave de 1 h.',
-    days: {
-      1: { type: 'mob', label: 'Caminata + movilidad', session: 'walk', items: [
-        { name: 'Caminata', sub: '30 min tranquila' },
-        { name: 'Movilidad', sub: '15 min: columna (foam roller), cadera y tobillo' },
-      ]},
-      2: { type: 'gym', label: 'Gym suave A', session: 'light_a' },
-      3: { type: 'trail', label: 'Trote suave 30 min', session: 'w0_easy' },
-      4: { type: 'gym', label: 'Gym suave B', session: 'light_b' },
-      5: { type: 'mob', label: 'Surf o movilidad', session: 'mob', surfOptional: true, items: [
-        { name: 'Surf suave', sub: 'O 20 min de movilidad' },
-      ]},
-      6: { type: 'trail', label: 'Trail suave 1 h', session: 'w0_long' },
-      0: { type: 'rest', label: 'Descanso + chequeo', session: 'rest', items: [
-        { name: 'Descanso', sub: 'Anotá de 0 a 10 cómo están la espalda y la rodilla. Si están en 0–1, arrancás la semana 1.' },
-      ]},
-    } },
-  { label: 'Construcción', kind: 'carga', vol: 1, goal: 'Empezar a subir: más desnivel y primeras subidas fuertes.', gym: 'Las 3 sesiones completas.', trail: 'Test de 12 min · Largo 1 h 45 (+600 m).' },
-  { label: 'Construcción', kind: 'carga', vol: 1, goal: 'Seguir subiendo el desnivel y empezar a usar el chaleco.', gym: 'Las 3 sesiones completas. Subí peso si todo salió completo.', trail: '5 subidas de 3 min · Largo 2 h (+800 m).' },
+  { label: 'Construcción', kind: 'carga', vol: 1, goal: 'Arrancar a full: gym completo, test de 12 min y primer largo con desnivel.', gym: 'Las 3 sesiones completas.', trail: 'Test de 12 min · Largo 1 h 45 (+600 m).' },
+  { label: 'Construcción', kind: 'carga', vol: 1, goal: 'Subir el desnivel y empezar a usar el chaleco.', gym: 'Las 3 sesiones completas. Subí peso si todo salió completo.', trail: '5 subidas de 3 min · Largo 2 h (+800 m).' },
   { label: 'Construcción', kind: 'carga', vol: 1, goal: 'La semana más dura del primer tramo. Ensayo de comida.', gym: 'Completo. Probá 3 repeticiones pesadas de power clean si la técnica está limpia.', trail: '6 subidas de 3 min · Largo 2 h 30 (+1.000 m).' },
   { label: 'Semana suave', kind: 'descarga', vol: 0.6, goal: 'Recuperar para asimilar lo hecho. Menos series, mismo peso.', gym: 'Mismo peso, menos series.', trail: '4 subidas de 3 min · Largo 1 h 30.' },
+  { label: 'Construcción', kind: 'carga', vol: 1, goal: 'Volver a cargar después de la semana suave: subidas de 4 min y largo de 2 h 30.', gym: 'Completo. Intentá subir peso en los ejercicios principales.', trail: '5 subidas de 4 min · Largo 2 h 30 (+1.100 m).' },
   { label: 'Específica', kind: 'carga', vol: 1, goal: 'La semana clave: subidas largas y simulacro de 3 h.', gym: 'Completo. Último nordic y último olímpico pesado.', trail: '3 subidas de 10 min · Simulacro 3 h (+1.200–1.400 m).' },
   { label: 'Específica', kind: 'carga', vol: 0.7, goal: 'Mantener el filo bajando el cansancio.', gym: 'Menos series, sin llegar al límite. Olímpicos solo técnica.', trail: '5 subidas de 4 min · Largo 2 h con bajadas.' },
   { label: 'Semana de carrera', kind: 'taper', vol: 1, goal: 'Llegar fresco. Dormir 8 h, comer bien y no inventar nada.', gym: 'Solo el lunes, 30 min ligero.', trail: 'Activaciones cortas. Domingo: CARRERA.',
@@ -1378,7 +1343,7 @@ function daysToRace(stage, from) {
 function renderStageObjectiveHtml(date, compact) {
   const { stage, sw, week } = getStageWeekInfo(date);
   const total = stage.weeks.length - 1;
-  const weekLabel = week ? `Semana ${sw}/${total} — ${week.label}` : 'Etapa terminada';
+  const weekLabel = week ? (sw < total ? `Semana ${sw + 1}/${total} — ${week.label}` : week.label) : 'Etapa terminada';
   if (!week) {
     return `<div class="plan-objective"><div class="plan-objective-kicker">${stage.name}</div>
       <div class="plan-objective-goal">Esta etapa terminó. Definí la próxima con Coach y agregala a STAGES.</div></div>`;
@@ -1401,10 +1366,10 @@ function renderStageObjectiveHtml(date, compact) {
 
 function renderStageTrailHtml(date, plan, trailAdj) {
   const { stage, sw } = getStageWeekInfo(date);
-  let session = getE2TrailSession(plan.session, sw);
+  let session = getE2TrailSession(plan.session, sw + 1);
   let repeatNote = '';
-  if (trailAdj?.repeatFromWeekNum != null && sw > 1) {
-    const prev = getE2TrailSession(plan.session, sw - 1);
+  if (trailAdj?.repeatFromWeekNum != null && sw >= 1) {
+    const prev = getE2TrailSession(plan.session, sw);
     if (prev) { session = prev; repeatNote = 'Repetimos la sesión de la semana pasada.'; }
   }
   if (!session) return '';
@@ -1416,7 +1381,7 @@ function renderStageTrailHtml(date, plan, trailAdj) {
   return `<div class="trail-session-card">
     <div class="trail-session-head">
       <span class="trail-session-type">${session.title}</span>
-      <span class="trail-session-deload" style="color:var(--trail-dark);background:var(--trail-light)">${stage.short} · Semana ${sw}</span>
+      <span class="trail-session-deload" style="color:var(--trail-dark);background:var(--trail-light)">${stage.short} · Semana ${sw + 1}</span>
     </div>
     <div class="trail-stats">
       <div class="trail-stat"><div class="trail-stat-val">${session.minutes} min</div><div class="trail-stat-label">Tiempo</div></div>
@@ -1474,14 +1439,14 @@ function getWeekChipLabel(weekNum) {
   if (!start) return `W${weekNum + 1}`;
   const st = getStageForDate(start);
   if (st.engine === 'legacy') return `W${weekNum + 1}`;
-  return `${st.short}·${getStageWeek(start, st)}`;
+  return `${st.short}·${getStageWeek(start, st) + 1}`;
 }
 
 // Etiqueta de período para export/sync (columna "bloque" del Sheet)
 function getPeriodLabel(date) {
   const { stage, sw, week } = getStageWeekInfo(date);
   if (stage.engine === 'legacy') return getBlockLabel(getWeekNumber(date));
-  return `${stage.short} · S${sw} ${week ? week.label : 'fin'}`;
+  return `${stage.short} · S${sw + 1} ${week ? week.label : 'fin'}`;
 }
 
 
@@ -2236,7 +2201,7 @@ function renderPlanHero() {
   if (stage.engine !== 'legacy') {
     const sw = getStageWeek(start, stage);
     const total = stage.weeks.length - 1;
-    const stagePct = Math.max(0, Math.min(100, Math.round((Math.min(sw, total) / total) * 100)));
+    const stagePct = Math.max(0, Math.min(100, Math.round((Math.min(sw + 1, total) / total) * 100)));
     const left = daysToRace(stage, currentDate);
     const raceTxt = stage.raceDate && left != null && left >= 0
       ? `🏁 Carrera ${stage.raceLabel} · faltan ${left} días` : stage.kicker;
@@ -2250,7 +2215,7 @@ function renderPlanHero() {
       </div>
       <div class="plan-progress-row">
         <span class="plan-progress-label">Progreso de la etapa</span>
-        <span class="plan-progress-val">Semana ${sw}/${total}</span>
+        <span class="plan-progress-val">${sw < total ? `Semana ${sw + 1}/${total}` : 'Recuperación'}</span>
       </div>
       <div class="plan-bar"><span style="width:${stagePct}%"></span></div>
       ${renderStageObjectiveHtml(start, false)}
@@ -2258,7 +2223,23 @@ function renderPlanHero() {
     return;
   }
 
+  // Aviso de la próxima etapa (si empieza en los próximos 14 días)
+  const todayKey = dateKey(currentDate.getFullYear(), currentDate.getMonth(), currentDate.getDate());
+  const nextStage = STAGES.find(st => st.start && st.start > todayKey);
+  let nextStageHtml = '';
+  if (nextStage) {
+    const nsStart = stageStartDate(nextStage);
+    const inDays = Math.round((nsStart - noonOf(currentDate)) / 86400000);
+    if (inDays <= 14) {
+      const when = inDays === 1 ? 'mañana' : `en ${inDays} días`;
+      nextStageHtml = `<button type="button" class="data-btn" style="width:100%;margin-bottom:12px;text-align:left" onclick="selectWeek(getWeekNumber(stageStartDate(STAGES.find(s => s.id === '${nextStage.id}'))))">
+        🏁 <strong>${nextStage.name}</strong> empieza ${when} (${nsStart.getDate()} ${MONTHS_ES[nsStart.getMonth()].slice(0,3)}). Tocá para verla →
+      </button>`;
+    }
+  }
+
   el.innerHTML = `
+    ${nextStageHtml}
     <div class="plan-kicker">Etapa 1 · Surf · Gym · Trail</div>
     <div class="plan-title">Bloque ${block + 1} — ${blockLabel}</div>
     <div class="plan-stats">
@@ -3956,7 +3937,7 @@ function buildAISessions() {
     }
     if (comp.trail || dayData.gps || dayData.time || (dayData.note && plan?.type === 'trail')) {
       const weekNum0 = getWeekNumber(date);
-      const stageTrail = plan?.sessionId ? getE2TrailSession(plan.session, plan.sw) : null;
+      const stageTrail = plan?.sessionId ? getE2TrailSession(plan.session, plan.sw + 1) : null;
       const trailSession = plan?.sessionId ? null : getTrailSession(date.getDay(), weekNum0);
       session.activities.trail = {
         completed: !!comp.trail,
@@ -3965,7 +3946,7 @@ function buildAISessions() {
           type: stageTrail.title,
           duration_min: stageTrail.minutes,
           elevation: stageTrail.desnivel,
-          stage_week: plan.sw,
+          stage_week: plan.sw + 1,
         } : trailSession ? {
           type: trailSession.type,
           distance_km: trailSession.distanceKm,
