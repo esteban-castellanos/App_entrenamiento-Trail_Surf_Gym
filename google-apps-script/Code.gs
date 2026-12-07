@@ -18,11 +18,13 @@ function doPost(e) {
       return jsonOut({ ok: false, error: 'unauthorized' });
     }
     const ss = SpreadsheetApp.getActiveSpreadsheet();
+    if (!ss) throw new Error('No se encontró la hoja de cálculo vinculada al script.');
+    ensureTrainingSheets_(ss);
     writeMeta_(ss, data);
     writeSessions_(ss, data.sessions || []);
     writeWeights_(ss, data.sessions || []);
     writeTrails_(ss, data.sessions || []);
-    writeDriveFiles_(data);
+    writeEvaluations_(ss, data.sessions || []);
     return jsonOut({
       ok: true,
       synced_at: new Date().toISOString(),
@@ -57,17 +59,19 @@ function doGet(e) {
 /** Ejecutar UNA vez desde el editor de Apps Script */
 function initializeSheets() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
-  ensureSheet_(ss, 'meta', ['clave', 'valor']);
-  ensureSheet_(ss, 'sessions', [
-    'fecha', 'dia', 'semana', 'bloque', 'plan_tipo', 'plan_label',
-    'surf', 'gym', 'trail', 'movilidad', 'descanso', 'notas_gym', 'notas_trail', 'notas_otras'
-  ]);
-  ensureSheet_(ss, 'weights', ['fecha', 'ejercicio_key', 'ejercicio', 'kg']);
-  ensureSheet_(ss, 'trails', [
-    'fecha', 'ruta', 'km_plan', 'km_gps', 'duracion_seg', 'ritmo', 'tiempo_log', 'notas'
-  ]);
+  if (!ss) throw new Error('No se encontró la hoja de cálculo vinculada al script.');
+  ensureTrainingSheets_(ss);
   SpreadsheetApp.flush();
-  Logger.log('Hojas listas: meta, sessions, weights, trails');
+  Logger.log('Hojas listas: meta, sessions, weights, trails, evaluations');
+}
+
+/**
+ * Ejecutar desde el editor para crear la carpeta y ver si Drive está autorizado.
+ * Ver → Registros: tiene que aparecer la URL de la carpeta.
+ */
+function probarCarpetaDrive() {
+  const folder = getOrCreateFolder_();
+  Logger.log('Carpeta lista: ' + folder.getUrl());
 }
 
 // --- Escritura Sheet ---
@@ -85,7 +89,7 @@ function writeMeta_(ss, data) {
   ];
   sh.clearContents();
   sh.getRange(1, 1, 1, 2).setValues([['clave', 'valor']]);
-  sh.getRange(2, 1, rows.length + 1, 2).setValues(rows);
+  sh.getRange(2, 1, rows.length, 2).setValues(rows);
 }
 
 function writeSessions_(ss, sessions) {
@@ -156,6 +160,30 @@ function writeTrails_(ss, sessions) {
   if (rows.length) sh.getRange(2, 1, rows.length, header.length).setValues(rows);
 }
 
+function writeEvaluations_(ss, sessions) {
+  const sh = ss.getSheetByName('evaluations');
+  const header = ['fecha', 'sesion', 'energia', 'completado', 'esfuerzo', 'puntaje', 'energia_txt', 'completado_txt', 'esfuerzo_txt'];
+  const rows = [];
+  sessions.forEach(function(s) {
+    const ev = s.evaluation;
+    if (!ev) return;
+    rows.push([
+      s.date,
+      (s.planned && s.planned.label) || '',
+      ev.energy != null ? ev.energy : '',
+      ev.completed != null ? ev.completed : '',
+      ev.effort != null ? ev.effort : '',
+      ev.score != null ? ev.score : '',
+      ev.energy_label || '',
+      ev.completed_label || '',
+      ev.effort_label || '',
+    ]);
+  });
+  sh.clearContents();
+  sh.getRange(1, 1, 1, header.length).setValues([header]);
+  if (rows.length) sh.getRange(2, 1, rows.length, header.length).setValues(rows);
+}
+
 // --- Google Drive ---
 
 function writeDriveFiles_(data) {
@@ -190,9 +218,23 @@ function upsertFile_(folder, name, content, mime) {
 function ensureSheet_(ss, name, headers) {
   let sh = ss.getSheetByName(name);
   if (!sh) sh = ss.insertSheet(name);
-  sh.clearContents();
-  sh.getRange(1, 1, 1, headers.length).setValues([headers]);
+  if (sh.getLastRow() === 0) sh.getRange(1, 1, 1, headers.length).setValues([headers]);
   return sh;
+}
+
+function ensureTrainingSheets_(ss) {
+  ensureSheet_(ss, 'meta', ['clave', 'valor']);
+  ensureSheet_(ss, 'sessions', [
+    'fecha', 'dia', 'semana', 'bloque', 'plan_tipo', 'plan_label',
+    'surf', 'gym', 'trail', 'movilidad', 'descanso', 'notas_gym', 'notas_trail', 'notas_otras'
+  ]);
+  ensureSheet_(ss, 'weights', ['fecha', 'ejercicio_key', 'ejercicio', 'kg']);
+  ensureSheet_(ss, 'trails', [
+    'fecha', 'ruta', 'km_plan', 'km_gps', 'duracion_seg', 'ritmo', 'tiempo_log', 'notas'
+  ]);
+  ensureSheet_(ss, 'evaluations', [
+    'fecha', 'sesion', 'energia', 'completado', 'esfuerzo', 'puntaje', 'energia_txt', 'completado_txt', 'esfuerzo_txt'
+  ]);
 }
 
 function jsonOut(obj) {
