@@ -1305,7 +1305,9 @@ function getStagePlan(date) {
   const dow = date.getDay();
   const day = (week.days && week.days[dow]) || stage.defaultDays[dow];
   if (!day) return null;
-  return { ...day, stageId: stage.id, sw, sessionId: `${stage.id}_${day.session}` };
+  // Surf: extra opcional todos los días (terciario: no reemplaza lo del día), salvo el día de carrera
+  const surfOptional = day.session !== 'race';
+  return { ...day, surfOptional, stageId: stage.id, sw, sessionId: `${stage.id}_${day.session}` };
 }
 
 // Ajusta "4 × 6–8" → "2 × 6–8" según el volumen de la semana
@@ -2324,7 +2326,7 @@ function renderActivityList() {
 
     const metaParts = [];
     if (plan.surf) metaParts.push(c.surf ? 'Surf ✓' : 'Surf');
-    else if (plan.surfOptional) metaParts.push(c.surf ? 'Surf ✓' : 'Surf opcional');
+    else if (plan.surfOptional && c.surf) metaParts.push('Surf ✓');
     if (plan.type === 'gym') metaParts.push(c.gym ? 'Gym ✓' : 'Gym');
     if (plan.type === 'trail') metaParts.push(c.trail ? 'Trail ✓' : 'Trail');
     if (plan.type === 'mob') metaParts.push(c.mob ? 'Hecho ✓' : 'Pendiente');
@@ -2477,8 +2479,8 @@ function openSheet(date) {
   // SURF block always (except Sunday)
   if (plan.surfOptional) {
     body += `<div class="session-block surf">
-      <div class="session-block-title">🏄 Surf — opcional</div>
-      <div style="font-size:13px; color:var(--muted)">En esta etapa el surf es secundario: si hay olas y te sentís bien, sumalo.</div>
+      <div class="session-block-title">🏄 Surf — extra opcional</div>
+      <div style="font-size:13px; color:var(--muted)">Si el mar está bueno, sumalo. Es un extra: no reemplaza ni recorta lo de hoy. Si mañana toca cuesta o salida larga, surfeá tranqui y no más de 1 h 30.</div>
     </div>`;
   }
   if (plan.surf) {
