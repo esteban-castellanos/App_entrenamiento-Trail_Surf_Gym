@@ -854,6 +854,10 @@ function suggestWeight(exKey, extraKg = 0) {
       }
     }
   }
+  // Power clean (Etapa 2) arranca desde el último clean & jerk registrado
+  if (entries.length === 0 && exKey === 'powerclean') {
+    return suggestWeight('cleanjerk', extraKg);
+  }
   // Backward compat: old logs used generic 'olympic' key
   if (entries.length === 0 && ['pushjerk','snatch','cleanjerk'].includes(exKey)) {
     return suggestWeight('olympic', extraKg);
@@ -1051,6 +1055,436 @@ const WEEK_PLAN = {
 
 // Trail Wikiloc legacy removed — prescripción real en getTrailSession()
 
+// ===== ETAPAS (STAGES) =====
+// La app trabaja por etapas con fecha de inicio. La Etapa 1 es el programa original
+// (WEEK_PLAN + motores por bloques, cuenta semanas desde programStartDate). Cada etapa
+// nueva es "data-driven": su semana tipo, sus sesiones de gym y de trail viven aquí y el
+// historial de etapas anteriores no cambia. Para empezar otra etapa: agregar un objeto a
+// STAGES con su fecha de inicio.
+
+const E2_GYM = {
+  g1: {
+    title: 'Piernas de adelante + Pecho + Brazos', duration: 60,
+    blocks: [
+      { name: 'Entrada en calor', exercises: [
+        { name: 'Bici', sets: '3 min' },
+        { name: 'Caminar de lado con banda en las rodillas', sets: '2 × 15 c/lado' },
+        { name: 'Sentadilla sin peso', sets: '1 × 10' },
+        { name: 'Elevación de tibial (puntas arriba)', sets: '2 × 15' },
+      ]},
+      { name: 'Bloque de Fuerza', exercises: [
+        { name: 'Sentadilla con barra', sets: '4 × 6–8', key: 'squat', start: 45, main: true, tag: 'trail' },
+        { name: 'Press de banca', sets: '4 × 6–8', key: 'bench', start: 37.5, main: true },
+        { name: 'Sentadilla búlgara (mancuernas)', sets: '3 × 8–10 c/pierna', key: 'bulgara', start: 8, tag: 'trail', note: 'Alterná con los fondos. Bajá en 3 segundos; la rodilla no se va hacia adentro.' },
+        { name: 'Fondos en paralelas', sets: '3 × 8–12', key: 'dips', start: 0, note: 'Alterná con la búlgara.' },
+        { name: 'Extensión de piernas en máquina', sets: '3 × 12–15', key: 'leg_ext', start: 30, note: 'Última serie: bajá un 30 % el peso y seguí hasta no poder.' },
+        { name: 'Curl de bíceps con barra EZ', sets: '3 × 8–12', key: 'curl_ez', start: 20, note: 'Alterná con el tríceps.' },
+        { name: 'Tríceps en polea sobre la cabeza', sets: '3 × 10–12', key: 'triceps_oh', start: 15 },
+      ]},
+      { name: 'Correctivos', exercises: [
+        { name: 'Dead bug (boca arriba, brazo y pierna contrarios)', sets: '3 × 8 c/lado', note: 'Lumbar pegada al piso. Protege la espalda en carreras largas.' },
+      ]},
+      { name: 'Movilidad final', exercises: [
+        { name: 'Estiramiento de cuádriceps', sets: '30 seg c/pierna' },
+        { name: 'Apertura torácica en foam roller', sets: '1 min' },
+      ]},
+    ],
+  },
+  g2: {
+    title: 'Snatch + Power clean + Hombros', duration: 55,
+    blocks: [
+      { name: 'Entrada en calor', exercises: [
+        { name: 'Remo en máquina', sets: '3 min' },
+        { name: 'Barra vacía: peso muerto rumano, tirón alto, front squat, press, overhead squat', sets: '5 vueltas' },
+      ]},
+      { name: 'Bloque Olímpico', exercises: [
+        { name: 'Snatch (power o desde colgado)', sets: '8 × 2 (una serie cada minuto)', key: 'snatch', start: 15, main: true, tag: 'surf', note: 'Manda la técnica: si una sale fea, bajá el peso.' },
+        { name: 'Power clean', sets: '5 × 3', key: 'powerclean', start: 25, main: true, tag: 'trail' },
+      ]},
+      { name: 'Bloque de Fuerza', exercises: [
+        { name: 'Press militar de pie con barra', sets: '4 × 6–8', key: 'military_bar', start: 17, main: true, tag: 'surf' },
+        { name: 'Elevaciones laterales', sets: '4 × 12–15', key: 'lateral', start: 6, note: 'Alterná con los pájaros.' },
+        { name: 'Pájaros (hombro de atrás)', sets: '3 × 15', key: 'reardelt', start: 5 },
+      ]},
+      { name: 'Correctivos', exercises: [
+        { name: 'Caminar con mancuernas pesadas (farmer carry)', sets: '3 × 40 m', key: 'farmer', start: 20, note: 'Kg por mano. Pecho alto. Es aguantar el chaleco durante horas.' },
+        { name: 'Aguantar recto en banco lumbar (45°)', sets: '3 × 30–45 seg', note: 'Para la zona dorsal que dolió en la carrera.' },
+      ]},
+      { name: 'Movilidad final', exercises: [
+        { name: 'Apertura torácica en foam roller', sets: '1 min' },
+      ]},
+    ],
+  },
+  g3: {
+    title: 'Piernas de atrás + Espalda + Brazos', duration: 60,
+    blocks: [
+      { name: 'Entrada en calor', exercises: [
+        { name: 'Bici', sets: '3 min' },
+        { name: 'Puente de glúteo', sets: '1 × 10' },
+        { name: 'Separar banda con los brazos', sets: '2 × 20' },
+        { name: 'Elevación de gemelos + tibial', sets: '2 × 15 + 15' },
+      ]},
+      { name: 'Bloque de Fuerza', exercises: [
+        { name: 'Peso muerto rumano', sets: '4 × 6–8', key: 'deadlift', start: 40, main: true, tag: 'trail' },
+        { name: 'Dominadas', sets: '4 × 6–10', key: 'pullups', start: 0, main: true, tag: 'surf', note: 'Kg extra sobre tu peso.' },
+        { name: 'Subir a cajón alto (step-up)', sets: '3 × 8 c/pierna', key: 'stepup', start: 10, tag: 'trail', note: 'Alterná con el remo. Lo más parecido a subir montaña.' },
+        { name: 'Remo con pecho apoyado', sets: '3 × 8–12', key: 'row_chest', start: 20, tag: 'surf' },
+        { name: 'Face pull', sets: '3 × 15–20', key: 'facepull', start: 25, note: 'Face pull → curl martillo → press francés, seguidos.' },
+        { name: 'Curl martillo', sets: '3 × 10–12', key: 'hammer', start: 10 },
+        { name: 'Press francés (barra EZ)', sets: '3 × 10–12', key: 'skull', start: 15 },
+      ]},
+      { name: 'Correctivos', exercises: [
+        { name: 'Nordic curl (te sujetan los pies, bajás despacio)', sets: '3 × 3–6', note: 'Solo si la rodilla no molesta nada. Si es mucho: curl femoral bajando en 4 seg.' },
+      ]},
+      { name: 'Movilidad final', exercises: [
+        { name: 'Paloma en el suelo', sets: '45 seg c/lado' },
+        { name: 'Estiramiento isquiotibiales', sets: '30 seg c/pierna' },
+      ]},
+    ],
+  },
+  light_a: {
+    title: 'Gym suave A (reentrada)', duration: 40,
+    blocks: [
+      { name: 'Entrada en calor', exercises: [{ name: 'Bici', sets: '5 min' }]},
+      { name: 'Bloque Olímpico', exercises: [
+        { name: 'Técnica de snatch y power clean con barra vacía', sets: '10 min' },
+      ]},
+      { name: 'Bloque de Fuerza', exercises: [
+        { name: 'Sentadilla goblet (mancuerna al pecho)', sets: '3 × 10', key: 'goblet', start: 16, note: 'Todo cómodo: que te sobren 4 repeticiones.' },
+        { name: 'Press de banca', sets: '3 × 8', key: 'bench', start: 32.5 },
+        { name: 'Remo con pecho apoyado', sets: '3 × 10', key: 'row_chest', start: 16 },
+      ]},
+      { name: 'Correctivos', exercises: [
+        { name: 'Face pull', sets: '3 × 15', key: 'facepull', start: 20 },
+        { name: 'Dead bug', sets: '3 × 8 c/lado' },
+        { name: 'Caminar con mancuernas pesadas (farmer carry)', sets: '3 × 40 m', key: 'farmer', start: 16 },
+      ]},
+    ],
+  },
+  light_b: {
+    title: 'Gym suave B (reentrada)', duration: 40,
+    blocks: [
+      { name: 'Entrada en calor', exercises: [{ name: 'Bici', sets: '5 min' }]},
+      { name: 'Bloque de Fuerza', exercises: [
+        { name: 'Peso muerto rumano con mancuernas', sets: '3 × 10', key: 'rdl_db', start: 14, note: 'Kg por mano. Que te sobren 4 repeticiones.' },
+        { name: 'Dominadas', sets: '3 × 6', key: 'pullups', start: 0 },
+        { name: 'Press militar de pie con barra', sets: '3 × 8', key: 'military_bar', start: 15 },
+      ]},
+      { name: 'Correctivos', exercises: [
+        { name: 'Caminar con UNA mancuerna (suitcase carry)', sets: '3 × 30 m c/lado', note: 'Sin inclinarte hacia el peso.' },
+        { name: 'Plancha frontal', sets: '3 × 45 seg' },
+        { name: 'Peso muerto rumano a una pierna', sets: '2 × 8 c/pierna', note: 'Cadera nivelada, rodilla sin irse adentro.' },
+        { name: 'Plancha Copenhague (de lado, pie arriba en banco)', sets: '2 × 20 seg c/lado' },
+      ]},
+    ],
+  },
+  taper: {
+    title: 'Gym ligero de carrera', duration: 30,
+    blocks: [
+      { name: 'Entrada en calor', exercises: [{ name: 'Bici', sets: '5 min' }]},
+      { name: 'Bloque de Fuerza', exercises: [
+        { name: 'Sentadilla goblet', sets: '2 × 8', key: 'goblet', note: 'Muy suave: que te sobren 4.' },
+        { name: 'Subir a cajón (step-up)', sets: '2 × 8 c/pierna', key: 'stepup' },
+        { name: 'Press de banca', sets: '2 × 8', key: 'bench' },
+        { name: 'Remo con pecho apoyado', sets: '2 × 10', key: 'row_chest' },
+      ]},
+      { name: 'Core', exercises: [{ name: 'Plancha frontal', sets: '2 × 30 seg' }]},
+    ],
+  },
+};
+
+const E2_ZONES_TEXT = 'Suave = menos de 158 pulsaciones (podés hablar). Fuerte = más de 184.';
+
+// Sesiones de trail de la Etapa 2 por id y semana de etapa (0–8)
+function getE2TrailSession(sessionId, sw) {
+  const T = {
+    t_q: {
+      1: { title: 'Test de 12 minutos (Cooper)', minutes: '45', desnivel: 'llano', steps: ['15 min trote suave', '12 min corriendo lo más lejos que puedas, en llano', 'Anotá los metros (en notas) y la pulsación máxima', '10 min suave de vuelta'], focus: 'Medir tu punto de partida. VO2max ≈ (metros − 505) / 44,7.' },
+      2: { title: 'Cuesta: 5 subidas de 3 min', minutes: '55', desnivel: 'cuesta 6–12 %', steps: ['15 min trote suave + 4 aceleraciones de 20 seg', '5 × 3 min subiendo fuerte (más de 184 al final de cada una)', 'Bajás caminando o trotando muy suave = descanso', '10 min suave de vuelta'] },
+      3: { title: 'Cuesta: 6 subidas de 3 min', minutes: '60', desnivel: 'cuesta 6–12 %', steps: ['15 min trote suave + 4 aceleraciones de 20 seg', '6 × 3 min subiendo fuerte', 'Bajás caminando = descanso', '10 min suave de vuelta'] },
+      4: { title: 'Semana suave: 4 subidas de 3 min', minutes: '45', desnivel: 'cuesta 6–12 %', steps: ['15 min trote suave', '4 × 3 min subiendo fuerte', '10 min suave de vuelta'] },
+      5: { title: 'Cuesta larga: 3 subidas de 10 min', minutes: '65', desnivel: 'subida larga', steps: ['15 min trote suave', '3 × 10 min subiendo a ritmo exigente pero sostenido (171–184)', '4 min bajando suave entre cada una', '10 min suave de vuelta'], focus: 'Es el ritmo de las subidas largas de la carrera.' },
+      6: { title: 'Cuesta: 5 subidas de 4 min', minutes: '60', desnivel: 'cuesta 6–12 %', steps: ['15 min trote suave', '5 × 4 min subiendo fuerte', 'Bajás caminando = descanso', '10 min suave de vuelta'] },
+    },
+    t_long: {
+      1: { title: 'Largo: 1 h 45', minutes: '105', desnivel: '+600 m', steps: ['Todo suave (menos de 158)', 'Subidas caminando fuerte', 'Comé algo cada 30 min'] },
+      2: { title: 'Largo: 2 h con chaleco', minutes: '120', desnivel: '+800 m', steps: ['Chaleco cargado como en carrera', 'Menos de 158 en lo plano, subidas caminando', 'Comé algo cada 30 min', 'Si vas a usar bastones, empezá hoy'] },
+      3: { title: 'Largo: 2 h 30 — ensayo de comida', minutes: '150', desnivel: '+1.000 m', steps: ['Chaleco cargado', 'Probá exactamente los geles/comida de la carrera: 60–80 g de carbohidrato por hora', '2–3 bajadas técnicas largas, controladas'] },
+      4: { title: 'Semana suave: 1 h 30', minutes: '90', desnivel: '+500 m', steps: ['Todo suave, sin apurarte'] },
+      5: { title: '🏁 Simulacro: 3 h', minutes: '180', desnivel: '+1.200–1.400 m', steps: ['Ropa, chaleco, bastones y comida de carrera', 'Primera hora muy tranquila (menos de 158)', 'Comé cada 20–30 min desde el minuto 30', 'Última hora: si te sentís bien, subí el ritmo en las subidas'], focus: 'El ensayo general. Anotá qué funcionó y qué no.' },
+      6: { title: 'Largo: 2 h con bajadas', minutes: '120', desnivel: '+900 m', steps: ['Suave en lo plano', 'Practicá bajadas técnicas: pasos cortos y rápidos'] },
+    },
+    t_easy: {
+      default: { title: 'Trail suave con subida', minutes: '45', desnivel: '+300 m', steps: ['Todo por debajo de 158', 'Subidas caminando', 'Si no podés: surf o 30 min de core (plancha, dead bug, caminar con mancuerna)'] },
+      4: { title: 'Trote suave en llano', minutes: '30', desnivel: 'llano', steps: ['Todo por debajo de 158'] },
+    },
+    w0_easy: { default: { title: 'Trote suave 30 min', minutes: '30', desnivel: 'llano', steps: ['Solo si la rodilla no molesta al bajar escaleras', 'Si molesta: 30 min de bici'] } },
+    w0_long: { default: { title: 'Trail suave 1 h', minutes: '60', desnivel: '+300 m', steps: ['Todo por debajo de 158', 'Bajadas tranquilas', 'Probate el chaleco ajustado'] } },
+    w7_tue: { default: { title: 'Activación 40 min', minutes: '40', desnivel: 'algo de cuesta', steps: ['40 min suave', 'Dentro: 4 × 2 min subiendo a ritmo exigente (171–184)'] } },
+    w7_thu: { default: { title: 'Trote 30 min', minutes: '30', desnivel: 'llano', steps: ['30 min suave + 4 aceleraciones de 20 seg', 'Revisá el equipo completo'] } },
+    w7_sat: { default: { title: 'Trote 15 min + preparar todo', minutes: '15', desnivel: 'llano', steps: ['15 min suave + 3 aceleraciones de 20 seg', 'Dejá listos chaleco, geles y ropa', 'Cena temprano y con poca fibra'] } },
+    race: { default: { title: '🏁 CARRERA — 22 km · +1.400 m', minutes: '255–285', desnivel: '+1.400 m', steps: ['Desayuno 3 h antes: avena, banano, miel o pan (nada nuevo)', 'Hasta el km 8: menos de 158 y todas las subidas caminando', 'Comé cada 20–30 min desde el minuto 30 (60–80 g/h) + agua con electrolitos', 'Bajadas: pasos cortos y rápidos', 'Último tercio: si vas bien, apretá en las subidas'], focus: 'Meta: llegar entero y con el final parecido al principio (en noviembre bajaste 22 %).' } },
+    w8_easy: { default: { title: 'Trote muy suave (opcional)', minutes: '30', desnivel: 'llano', steps: ['Solo si las piernas están bien', 'Si no: caminar'] } },
+    w8_long: { default: { title: 'Trail suave 45–60 min', minutes: '50', desnivel: 'poco', steps: ['Todo muy suave, para soltar piernas'] } },
+  };
+  const byWeek = T[sessionId];
+  if (!byWeek) return null;
+  return byWeek[sw] || byWeek.default || null;
+}
+
+const E2_DEFAULT_DAYS = {
+  1: { type: 'gym', label: 'Piernas + Pecho + Brazos', session: 'g1' },
+  2: { type: 'gym', label: 'Olímpico + Hombros', session: 'g2' },
+  3: { type: 'trail', label: 'Cuesta', session: 't_q' },
+  4: { type: 'gym', label: 'Piernas atrás + Espalda', session: 'g3' },
+  5: { type: 'trail', label: 'Trail suave', session: 't_easy', surfOptional: true },
+  6: { type: 'trail', label: 'Trail largo', session: 't_long' },
+  0: { type: 'rest', label: 'Descanso', session: 'rest', items: [
+    { name: 'Descanso total', sub: 'Preparación de comida de la semana' },
+    { name: 'Opcional', sub: '10 min de movilidad' },
+  ]},
+};
+
+// Semana a semana (0 = reentrada … 7 = carrera, 8 = recuperación)
+const E2_WEEKS = [
+  { label: 'Reentrada', kind: 'reentrada', vol: 1,
+    goal: 'Ver cómo están la espalda y la rodilla y acostumbrarte a sesiones cortas.',
+    gym: 'Dos sesiones suaves de 40 min.', trail: 'Trote suave 30 min y trail suave de 1 h.',
+    days: {
+      1: { type: 'mob', label: 'Caminata + movilidad', session: 'walk', items: [
+        { name: 'Caminata', sub: '30 min tranquila' },
+        { name: 'Movilidad', sub: '15 min: columna (foam roller), cadera y tobillo' },
+      ]},
+      2: { type: 'gym', label: 'Gym suave A', session: 'light_a' },
+      3: { type: 'trail', label: 'Trote suave 30 min', session: 'w0_easy' },
+      4: { type: 'gym', label: 'Gym suave B', session: 'light_b' },
+      5: { type: 'mob', label: 'Surf o movilidad', session: 'mob', surfOptional: true, items: [
+        { name: 'Surf suave', sub: 'O 20 min de movilidad' },
+      ]},
+      6: { type: 'trail', label: 'Trail suave 1 h', session: 'w0_long' },
+      0: { type: 'rest', label: 'Descanso + chequeo', session: 'rest', items: [
+        { name: 'Descanso', sub: 'Anotá de 0 a 10 cómo están la espalda y la rodilla. Si están en 0–1, arrancás la semana 1.' },
+      ]},
+    } },
+  { label: 'Construcción', kind: 'carga', vol: 1, goal: 'Empezar a subir: más desnivel y primeras subidas fuertes.', gym: 'Las 3 sesiones completas.', trail: 'Test de 12 min · Largo 1 h 45 (+600 m).' },
+  { label: 'Construcción', kind: 'carga', vol: 1, goal: 'Seguir subiendo el desnivel y empezar a usar el chaleco.', gym: 'Las 3 sesiones completas. Subí peso si todo salió completo.', trail: '5 subidas de 3 min · Largo 2 h (+800 m).' },
+  { label: 'Construcción', kind: 'carga', vol: 1, goal: 'La semana más dura del primer tramo. Ensayo de comida.', gym: 'Completo. Probá 3 repeticiones pesadas de power clean si la técnica está limpia.', trail: '6 subidas de 3 min · Largo 2 h 30 (+1.000 m).' },
+  { label: 'Semana suave', kind: 'descarga', vol: 0.6, goal: 'Recuperar para asimilar lo hecho. Menos series, mismo peso.', gym: 'Mismo peso, menos series.', trail: '4 subidas de 3 min · Largo 1 h 30.' },
+  { label: 'Específica', kind: 'carga', vol: 1, goal: 'La semana clave: subidas largas y simulacro de 3 h.', gym: 'Completo. Último nordic y último olímpico pesado.', trail: '3 subidas de 10 min · Simulacro 3 h (+1.200–1.400 m).' },
+  { label: 'Específica', kind: 'carga', vol: 0.7, goal: 'Mantener el filo bajando el cansancio.', gym: 'Menos series, sin llegar al límite. Olímpicos solo técnica.', trail: '5 subidas de 4 min · Largo 2 h con bajadas.' },
+  { label: 'Semana de carrera', kind: 'taper', vol: 1, goal: 'Llegar fresco. Dormir 8 h, comer bien y no inventar nada.', gym: 'Solo el lunes, 30 min ligero.', trail: 'Activaciones cortas. Domingo: CARRERA.',
+    days: {
+      1: { type: 'gym', label: 'Gym ligero 30 min', session: 'taper' },
+      2: { type: 'trail', label: 'Activación 40 min', session: 'w7_tue' },
+      3: { type: 'rest', label: 'Descanso', session: 'rest', items: [{ name: 'Descanso o caminata de 30 min', sub: '' }] },
+      4: { type: 'trail', label: 'Trote 30 min', session: 'w7_thu' },
+      5: { type: 'rest', label: 'Descanso + carbohidratos', session: 'rest', items: [{ name: 'Descanso', sub: 'Menú alto en carbohidratos (Menú Viernes). Dormí 8 h: es la noche que más cuenta.' }] },
+      6: { type: 'trail', label: 'Trote 15 min + equipo', session: 'w7_sat' },
+      0: { type: 'trail', label: '🏁 Carrera 22 km', session: 'race' },
+    } },
+  { label: 'Recuperación', kind: 'recuperacion', vol: 0.5, goal: 'Recuperar de la carrera. Nada de intensidad.', gym: 'Una sesión suave el miércoles.', trail: 'Solo suave y opcional.',
+    days: {
+      1: { type: 'mob', label: 'Caminar + movilidad', session: 'walk', items: [{ name: 'Caminata 30 min + movilidad', sub: '' }] },
+      2: { type: 'mob', label: 'Movilidad', session: 'mob', surfOptional: true, items: [{ name: 'Movilidad 20 min', sub: 'O surf suave' }] },
+      3: { type: 'gym', label: 'Gym suave', session: 'light_a' },
+      4: { type: 'trail', label: 'Trote suave (opcional)', session: 'w8_easy' },
+      5: { type: 'mob', label: 'Surf o movilidad', session: 'mob', surfOptional: true, items: [{ name: 'Surf suave', sub: 'O 20 min de movilidad' }] },
+      6: { type: 'trail', label: 'Trail suave', session: 'w8_long' },
+      0: { type: 'rest', label: 'Descanso', session: 'rest', items: [{ name: 'Descanso', sub: 'Hablá con Coach para definir la Etapa 3.' }] },
+    } },
+];
+
+const STAGES = [
+  { id: 'e1', engine: 'legacy', name: 'Etapa 1 — Surf · Gym · Trail', short: 'E1', start: null },
+  { id: 'e2', engine: 'plan', name: 'Etapa 2 — Camino a la carrera', short: 'E2', start: '2026-12-07',
+    raceDate: '2027-01-31', raceLabel: '22 km · +1.400 m',
+    kicker: 'Trail · Gym · Surf',
+    seeks: 'Llegar al 31 de enero sano y fuerte: más desnivel cada semana, subidas fuertes para el VO2max, piernas y espalda más resistentes, y gym corto (1 hora).',
+    vsPrevious: 'Respecto a la Etapa 1: el trail pasa a ser lo principal, gym de 3 días de ~1 h con piernas 2 veces, ejercicios para la espalda y la rodilla, y zonas de pulsaciones corregidas (suave = menos de 158).',
+    weeks: E2_WEEKS, defaultDays: E2_DEFAULT_DAYS, gym: E2_GYM },
+];
+
+function stageStartDate(st) {
+  return st.start ? new Date(st.start + 'T12:00:00') : new Date(programStartDate);
+}
+
+function noonOf(date) {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate(), 12);
+}
+
+function getStageForDate(date) {
+  const key = dateKey(date.getFullYear(), date.getMonth(), date.getDate());
+  let cur = STAGES[0];
+  for (const st of STAGES) if (st.start && key >= st.start) cur = st;
+  return cur;
+}
+
+// Semana dentro de la etapa (0-based); null para la etapa legacy
+function getStageWeek(date, stage) {
+  const st = stage || getStageForDate(date);
+  if (st.engine === 'legacy') return null;
+  const days = Math.round((noonOf(date) - stageStartDate(st)) / 86400000);
+  return Math.floor(days / 7);
+}
+
+function getStageWeekInfo(date) {
+  const stage = getStageForDate(date);
+  if (stage.engine === 'legacy') return { stage, sw: null, week: null };
+  const sw = getStageWeek(date, stage);
+  return { stage, sw, week: stage.weeks[sw] || null };
+}
+
+function getStagePlan(date) {
+  const { stage, sw, week } = getStageWeekInfo(date);
+  if (!week) return null; // etapa terminada: falta definir la siguiente
+  const dow = date.getDay();
+  const day = (week.days && week.days[dow]) || stage.defaultDays[dow];
+  if (!day) return null;
+  return { ...day, stageId: stage.id, sw, sessionId: `${stage.id}_${day.session}` };
+}
+
+// Ajusta "4 × 6–8" → "2 × 6–8" según el volumen de la semana
+function scaleSets(setsStr, factor) {
+  if (!setsStr || factor == null || factor === 1) return setsStr;
+  const m = String(setsStr).match(/^(\d+)\s*([×x])/i);
+  if (!m) return setsStr;
+  const n = Math.max(1, Math.round(parseInt(m[1], 10) * factor));
+  return String(setsStr).replace(/^(\d+)/, String(n));
+}
+
+function getStageGymBlocks(date, plan) {
+  const { stage, week } = getStageWeekInfo(date);
+  const session = stage.gym[plan.session];
+  if (!session) return { title: plan.label, duration: 60, blocks: [] };
+  const vol = week?.vol ?? 1;
+  const scaledBlocks = ['Bloque de Fuerza', 'Bloque Olímpico', 'Correctivos'];
+  const blocks = session.blocks.map(blk => ({
+    ...blk,
+    exercises: blk.exercises.map(ex => ({
+      tag: '', key: '', ...ex,
+      sets: scaledBlocks.includes(blk.name) ? scaleSets(ex.sets, vol) : ex.sets,
+    })),
+  }));
+  return { title: session.title, duration: session.duration, blocks };
+}
+
+// Cuenta regresiva a la carrera de la etapa
+function daysToRace(stage, from) {
+  if (!stage.raceDate) return null;
+  const race = new Date(stage.raceDate + 'T12:00:00');
+  return Math.round((race - noonOf(from || new Date())) / 86400000);
+}
+
+function renderStageObjectiveHtml(date, compact) {
+  const { stage, sw, week } = getStageWeekInfo(date);
+  const total = stage.weeks.length - 1;
+  const weekLabel = week ? `Semana ${sw}/${total} — ${week.label}` : 'Etapa terminada';
+  if (!week) {
+    return `<div class="plan-objective"><div class="plan-objective-kicker">${stage.name}</div>
+      <div class="plan-objective-goal">Esta etapa terminó. Definí la próxima con Coach y agregala a STAGES.</div></div>`;
+  }
+  if (compact) {
+    return `<div class="session-objective">
+      <div class="session-objective-label">${weekLabel}</div>
+      <div class="session-objective-text">${week.goal}</div>
+    </div>`;
+  }
+  return `<div class="plan-objective">
+    <div class="plan-objective-kicker">${stage.name} · ${weekLabel}</div>
+    <div class="plan-objective-goal">${week.goal}</div>
+    <div class="plan-objective-row"><strong>Gym esta semana:</strong> ${week.gym}</div>
+    <div class="plan-objective-row"><strong>Trail esta semana:</strong> ${week.trail}</div>
+    <div class="plan-objective-row"><strong>Qué busca la etapa:</strong> ${stage.seeks}</div>
+    <div class="plan-objective-row"><strong>Respecto a la etapa anterior:</strong> ${stage.vsPrevious}</div>
+  </div>`;
+}
+
+function renderStageTrailHtml(date, plan, trailAdj) {
+  const { stage, sw } = getStageWeekInfo(date);
+  let session = getE2TrailSession(plan.session, sw);
+  let repeatNote = '';
+  if (trailAdj?.repeatFromWeekNum != null && sw > 1) {
+    const prev = getE2TrailSession(plan.session, sw - 1);
+    if (prev) { session = prev; repeatNote = 'Repetimos la sesión de la semana pasada.'; }
+  }
+  if (!session) return '';
+  const adj = [];
+  if (repeatNote) adj.push(repeatNote);
+  if (trailAdj?.forceDeload) adj.push('Hoy versión suave: la mitad de repeticiones o 60 % del tiempo, todo por debajo de 158.');
+  else if (trailAdj?.distanceMultiplier && trailAdj.distanceMultiplier < 1) adj.push('Acortá un 20 % la salida.');
+  if (trailAdj?.zoneOffset) adj.push('Bajá la intensidad: lo fuerte, que sea exigente pero no al máximo.');
+  return `<div class="trail-session-card">
+    <div class="trail-session-head">
+      <span class="trail-session-type">${session.title}</span>
+      <span class="trail-session-deload" style="color:var(--trail-dark);background:var(--trail-light)">${stage.short} · Semana ${sw}</span>
+    </div>
+    <div class="trail-stats">
+      <div class="trail-stat"><div class="trail-stat-val">${session.minutes} min</div><div class="trail-stat-label">Tiempo</div></div>
+      <div class="trail-stat"><div class="trail-stat-val">${session.desnivel}</div><div class="trail-stat-label">Subida</div></div>
+    </div>
+    <div class="trail-zones">
+      ${session.steps.map((s, i) => `<div class="trail-zone-row"><span class="trail-zone-pct">${i + 1}</span><span class="trail-zone-note">${s}</span></div>`).join('')}
+    </div>
+    ${session.focus ? `<div class="trail-session-focus"><strong>Foco:</strong> ${session.focus}</div>` : ''}
+    <div class="trail-session-rule">❤️ ${E2_ZONES_TEXT}</div>
+    ${adj.map(a => `<div class="trail-session-rule">⚠️ ${a}</div>`).join('')}
+  </div>`;
+}
+
+// Semanas del calendario: las de la Etapa 1 se cuentan desde programStartDate (igual que
+// antes); cada etapa nueva empieza su propia semana el día de su fecha de inicio.
+let weekStartsCache = null;
+let weekStartsCacheKey = '';
+function getWeekStarts() {
+  const cacheKey = programStartDate.toISOString();
+  if (weekStartsCache && weekStartsCacheKey === cacheKey) return weekStartsCache;
+  const planStages = STAGES.filter(s => s.start).map(s => stageStartDate(s)).sort((a, b) => a - b);
+  const starts = [];
+  const limit = new Date(programStartDate);
+  limit.setFullYear(limit.getFullYear() + 3);
+  let cursor = new Date(programStartDate);
+  let nextIdx = 0;
+  while (cursor < limit) {
+    while (nextIdx < planStages.length && planStages[nextIdx] <= cursor) nextIdx++;
+    const next = planStages[nextIdx];
+    if (next && noonOf(cursor) < next) {
+      const weekEnd = new Date(cursor);
+      weekEnd.setDate(weekEnd.getDate() + 7);
+      starts.push(new Date(cursor));
+      cursor = weekEnd > next ? new Date(next) : weekEnd;
+    } else {
+      starts.push(new Date(cursor));
+      cursor = new Date(cursor);
+      cursor.setDate(cursor.getDate() + 7);
+    }
+  }
+  weekStartsCache = starts;
+  weekStartsCacheKey = cacheKey;
+  return starts;
+}
+
+function getWeekLength(weekNum) {
+  const starts = getWeekStarts();
+  if (!starts[weekNum + 1]) return 7;
+  return Math.round((noonOf(starts[weekNum + 1]) - noonOf(starts[weekNum])) / 86400000);
+}
+
+function getWeekChipLabel(weekNum) {
+  const start = getWeekStarts()[weekNum];
+  if (!start) return `W${weekNum + 1}`;
+  const st = getStageForDate(start);
+  if (st.engine === 'legacy') return `W${weekNum + 1}`;
+  return `${st.short}·${getStageWeek(start, st)}`;
+}
+
+// Etiqueta de período para export/sync (columna "bloque" del Sheet)
+function getPeriodLabel(date) {
+  const { stage, sw, week } = getStageWeekInfo(date);
+  if (stage.engine === 'legacy') return getBlockLabel(getWeekNumber(date));
+  return `${stage.short} · S${sw} ${week ? week.label : 'fin'}`;
+}
+
+
 // ===== STATE =====
 let currentDate = new Date();
 let viewYear = currentDate.getFullYear();
@@ -1189,13 +1623,20 @@ const DAYS_ES = ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sá
 function dateKey(y, m, d) { return `${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`; }
 
 function getWeekNumber(date) {
-  const diff = Math.floor((date - programStartDate) / (7 * 24 * 60 * 60 * 1000));
-  return Math.max(0, diff);
+  const starts = getWeekStarts();
+  const t = noonOf(date);
+  let idx = 0;
+  for (let i = 0; i < starts.length; i++) {
+    if (noonOf(starts[i]) <= t) idx = i; else break;
+  }
+  return idx;
 }
 
 if (selectedWeekNum == null) selectedWeekNum = getWeekNumber(currentDate);
 
 function getWeekStartDate(weekNum) {
+  const starts = getWeekStarts();
+  if (starts[weekNum]) return new Date(starts[weekNum]);
   const d = new Date(programStartDate);
   d.setDate(d.getDate() + weekNum * 7);
   return d;
@@ -1217,14 +1658,17 @@ function isDayFullyDone(date) {
 
 function isWeekComplete(weekNum) {
   const start = getWeekStartDate(weekNum);
-  for (let i = 0; i < 7; i++) {
+  const len = getWeekLength(weekNum);
+  let hasPlan = false;
+  for (let i = 0; i < len; i++) {
     const d = new Date(start);
     d.setDate(start.getDate() + i);
     const plan = getDayPlan(d);
     if (!plan) continue;
+    hasPlan = true;
     if (!isDayFullyDone(d)) return false;
   }
-  return true;
+  return hasPlan;
 }
 
 function selectWeek(weekNum) {
@@ -1237,19 +1681,23 @@ function selectWeek(weekNum) {
 }
 
 function getDayPlan(date) {
+  const stage = getStageForDate(date);
+  if (stage.engine !== 'legacy') return getStagePlan(date);
   const dow = date.getDay(); // 0=Sun, 1=Mon...
   return WEEK_PLAN[dow] || null;
 }
 
 // ===== TRAIL SESSION ENGINE (zonas de FC) =====
-// FC máxima 184 ppm — zonas fijas del usuario
-const HR_MAX = 184;
+// FC máxima 197 ppm (máxima repetida en el Apple Watch, 2025–2026) y reposo ~67 →
+// zonas por reserva de FC (Karvonen). Antes: 184 ppm, que dejaba la zona 2 en 110–129
+// (imposible de sostener corriendo).
+const HR_MAX = 197;
 const HR_ZONES = [
-  { zone: 1, min: 92,  max: 110, label: 'Calentamiento' },
-  { zone: 2, min: 110, max: 129, label: 'Base aeróbica' },
-  { zone: 3, min: 129, max: 147, label: 'Umbral aeróbico' },
-  { zone: 4, min: 147, max: 166, label: 'Umbral anaeróbico' },
-  { zone: 5, min: 166, max: 184, label: 'Máximo esfuerzo' },
+  { zone: 1, min: 120, max: 145, label: 'Calentamiento' },
+  { zone: 2, min: 145, max: 158, label: 'Base aeróbica' },
+  { zone: 3, min: 158, max: 171, label: 'Umbral aeróbico' },
+  { zone: 4, min: 171, max: 184, label: 'Umbral anaeróbico' },
+  { zone: 5, min: 184, max: 197, label: 'Máximo esfuerzo' },
 ];
 
 // Semanas 1–3 de cada bloque de 4 = carga · semana 4 = deload
@@ -1351,6 +1799,9 @@ const EVAL_REMINDER_MIN = 0;
 
 function getSessionType(date, plan) {
   if (!plan) return null;
+  if (plan.sessionId) {
+    return (plan.type === 'gym' || plan.type === 'trail') ? plan.sessionId : null;
+  }
   const dow = date.getDay();
   if (plan.type === 'gym') {
     if (dow === 1) return 'gym_push';
@@ -1449,8 +1900,9 @@ function runDecisionEngine(date, plan) {
   const gym = { strengthSetReduce: 0, extraWeightKg: 0, forceDeload: false };
   const trail = { repeatFromWeekNum: null, distanceMultiplier: 1, zoneOffset: 0, advanceDesnivel: false, forceDeload: false };
 
+  const isLegacyStage = getStageForDate(date).engine === 'legacy';
   if (!sessionType) {
-    if (weekNum % 4 === 3 && (plan?.type === 'gym' || plan?.type === 'trail')) {
+    if (isLegacyStage && weekNum % 4 === 3 && (plan?.type === 'gym' || plan?.type === 'trail')) {
       gym.strengthSetReduce = Math.max(gym.strengthSetReduce, 1);
       trail.forceDeload = true;
       banners.push({
@@ -1501,11 +1953,11 @@ function runDecisionEngine(date, plan) {
   // P4 — Repetir prescripción trail
   if (plan.type === 'trail' && prevEval && prevEval.completed === 1) {
     trail.repeatFromWeekNum = prevEval.weekNum;
-    const dayLabel = date.getDay() === 2 ? 'martes' : 'sábado';
+    const dayLabel = plan.sessionId ? `«${plan.label}»` : (date.getDay() === 2 ? 'martes' : 'sábado');
     banners.push({
       priority: 4,
       type: 'repeat',
-      message: `La salida del ${dayLabel} no se completó. Repetimos la misma prescripción esta semana.`,
+      message: `La salida ${dayLabel} anterior no se completó. Repetimos la misma prescripción esta semana.`,
     });
   }
 
@@ -1516,7 +1968,7 @@ function runDecisionEngine(date, plan) {
     banners.push({
       priority: 5,
       type: 'reduce',
-      message: 'El trail estuvo muy duro. El sábado bajamos la distancia y la intensidad para recuperar bien.',
+      message: 'El trail anterior estuvo muy duro. Hoy bajamos la distancia y la intensidad para recuperar bien.',
     });
   }
 
@@ -1532,8 +1984,8 @@ function runDecisionEngine(date, plan) {
     });
   }
 
-  // Deload automático semana 4 (independiente)
-  if (weekNum % 4 === 3) {
+  // Deload automático semana 4 (independiente) — solo Etapa 1
+  if (isLegacyStage && weekNum % 4 === 3) {
     gym.strengthSetReduce = Math.max(gym.strengthSetReduce, 1);
     trail.forceDeload = true;
     if (!banners.some(b => b.priority === 1)) {
@@ -1763,14 +2215,15 @@ function renderPlanHero() {
   const el = document.getElementById('planHero');
   if (!el) return;
   const week = selectedWeekNum;
+  const start = getWeekStartDate(week);
+  const stage = getStageForDate(start);
   const block = getBlock(week);
   const blockLabel = getBlockLabel(week);
   const weekInBlock = (week % 4) + 1;
   const pct = Math.round((weekInBlock / 4) * 100);
 
   let surfCount = 0, gymCount = 0, trailCount = 0;
-  const start = getWeekStartDate(week);
-  for (let i = 0; i < 7; i++) {
+  for (let i = 0; i < getWeekLength(week); i++) {
     const d = new Date(start);
     d.setDate(start.getDate() + i);
     const key = dateKey(d.getFullYear(), d.getMonth(), d.getDate());
@@ -1780,8 +2233,33 @@ function renderPlanHero() {
     if (c.trail) trailCount++;
   }
 
+  if (stage.engine !== 'legacy') {
+    const sw = getStageWeek(start, stage);
+    const total = stage.weeks.length - 1;
+    const stagePct = Math.max(0, Math.min(100, Math.round((Math.min(sw, total) / total) * 100)));
+    const left = daysToRace(stage, currentDate);
+    const raceTxt = stage.raceDate && left != null && left >= 0
+      ? `🏁 Carrera ${stage.raceLabel} · faltan ${left} días` : stage.kicker;
+    el.innerHTML = `
+      <div class="plan-kicker">${raceTxt}</div>
+      <div class="plan-title">${stage.name}</div>
+      <div class="plan-stats">
+        <div class="plan-stat"><div class="plan-stat-val" style="color:var(--surf)">${surfCount}</div><div class="plan-stat-label">Surf</div></div>
+        <div class="plan-stat"><div class="plan-stat-val" style="color:var(--gym-dark)">${gymCount}</div><div class="plan-stat-label">Gym</div></div>
+        <div class="plan-stat"><div class="plan-stat-val" style="color:var(--trail)">${trailCount}</div><div class="plan-stat-label">Trail</div></div>
+      </div>
+      <div class="plan-progress-row">
+        <span class="plan-progress-label">Progreso de la etapa</span>
+        <span class="plan-progress-val">Semana ${sw}/${total}</span>
+      </div>
+      <div class="plan-bar"><span style="width:${stagePct}%"></span></div>
+      ${renderStageObjectiveHtml(start, false)}
+    `;
+    return;
+  }
+
   el.innerHTML = `
-    <div class="plan-kicker">Surf · Gym · Trail</div>
+    <div class="plan-kicker">Etapa 1 · Surf · Gym · Trail</div>
     <div class="plan-title">Bloque ${block + 1} — ${blockLabel}</div>
     <div class="plan-stats">
       <div class="plan-stat"><div class="plan-stat-val" style="color:var(--surf)">${surfCount}</div><div class="plan-stat-label">Surf</div></div>
@@ -1805,12 +2283,20 @@ function renderWeekStrip() {
   if (strip.scrollWidth > strip.clientWidth) weekStripScrollLeft = strip.scrollLeft;
 
   const currentWeek = getWeekNumber(currentDate);
-  const maxWeek = Math.max(currentWeek + 2, selectedWeekNum + 1, 11);
+  // Mostrar al menos hasta el final de la etapa actual
+  const curStage = getStageForDate(currentDate);
+  let stageEndWeek = 0;
+  if (curStage.engine !== 'legacy') {
+    const end = stageStartDate(curStage);
+    end.setDate(end.getDate() + curStage.weeks.length * 7 - 1);
+    stageEndWeek = getWeekNumber(end);
+  }
+  const maxWeek = Math.max(currentWeek + 2, selectedWeekNum + 1, 11, stageEndWeek);
   let html = '';
   for (let w = 0; w <= maxWeek; w++) {
     const done = isWeekComplete(w);
     const active = w === selectedWeekNum;
-    const label = done && !active ? '✓' : `W${w + 1}`;
+    const label = done && !active ? '✓' : getWeekChipLabel(w);
     html += `<button type="button" class="week-chip${active ? ' active' : ''}${done ? ' done' : ''}" onclick="selectWeek(${w})">${label}</button>`;
   }
   strip.innerHTML = html;
@@ -1829,14 +2315,15 @@ function renderActivityList() {
   const rangeEl = document.getElementById('weekRangeLabel');
   if (!list) return;
   const start = getWeekStartDate(selectedWeekNum);
+  const weekLen = getWeekLength(selectedWeekNum);
   const end = new Date(start);
-  end.setDate(start.getDate() + 6);
+  end.setDate(start.getDate() + weekLen - 1);
   if (rangeEl) {
     rangeEl.textContent = `${start.getDate()} ${MONTHS_ES[start.getMonth()].slice(0,3)} – ${end.getDate()} ${MONTHS_ES[end.getMonth()].slice(0,3)}`;
   }
 
   let html = '';
-  for (let i = 0; i < 7; i++) {
+  for (let i = 0; i < weekLen; i++) {
     const d = new Date(start);
     d.setDate(start.getDate() + i);
     const plan = getDayPlan(d);
@@ -1851,11 +2338,12 @@ function renderActivityList() {
     let accent = plan.type;
     if (plan.type === 'gym') { name = `Gym — ${plan.label}`; accent = 'gym'; }
     else if (plan.type === 'trail') { name = plan.label; accent = 'trail'; }
-    else if (plan.type === 'rest') { name = 'Descanso activo'; accent = 'rest'; }
-    else if (plan.type === 'mob') { name = 'Movilidad'; accent = 'mob'; }
+    else if (plan.type === 'rest') { name = plan.sessionId ? plan.label : 'Descanso activo'; accent = 'rest'; }
+    else if (plan.type === 'mob') { name = plan.sessionId ? plan.label : 'Movilidad'; accent = 'mob'; }
 
     const metaParts = [];
     if (plan.surf) metaParts.push(c.surf ? 'Surf ✓' : 'Surf');
+    else if (plan.surfOptional) metaParts.push(c.surf ? 'Surf ✓' : 'Surf opcional');
     if (plan.type === 'gym') metaParts.push(c.gym ? 'Gym ✓' : 'Gym');
     if (plan.type === 'trail') metaParts.push(c.trail ? 'Trail ✓' : 'Trail');
     if (plan.type === 'mob') metaParts.push(c.mob ? 'Hecho ✓' : 'Pendiente');
@@ -1924,7 +2412,7 @@ function renderCalendar() {
 
       // Completion dots
       let dots = '';
-      if (plan.surf && completions.surf) dots += `<div class="cal-check" style="background:var(--surf)"></div>`;
+      if ((plan.surf || plan.surfOptional) && completions.surf) dots += `<div class="cal-check" style="background:var(--surf)"></div>`;
       if (plan.type === 'gym' && completions.gym) dots += `<div class="cal-check" style="background:var(--gym)"></div>`;
       if (plan.type === 'trail' && completions.trail) dots += `<div class="cal-check" style="background:var(--trail)"></div>`;
       if (plan.type === 'mob' && completions.mob) dots += `<div class="cal-check" style="background:var(--mob)"></div>`;
@@ -1991,6 +2479,7 @@ function openSheet(date) {
 
   let title = '';
   if (plan.type === 'gym') title = `Gym — ${plan.label}`;
+  else if (plan.sessionId) title = plan.type === 'trail' ? `Trail — ${plan.label}` : plan.label;
   else if (plan.type === 'trail') title = plan.label === 'Trail corto' ? 'Trail — Martes corto' : 'Trail — Sábado largo';
   else if (plan.type === 'rest') title = 'Descanso activo';
   else if (plan.type === 'mob') title = 'Movilidad + Stretching';
@@ -2005,6 +2494,12 @@ function openSheet(date) {
   </div>`;
 
   // SURF block always (except Sunday)
+  if (plan.surfOptional) {
+    body += `<div class="session-block surf">
+      <div class="session-block-title">🏄 Surf — opcional</div>
+      <div style="font-size:13px; color:var(--muted)">En esta etapa el surf es secundario: si hay olas y te sentís bien, sumalo.</div>
+    </div>`;
+  }
   if (plan.surf) {
     body += `<div class="session-block surf">
       <div class="session-block-title">🏄 Surf — Mañana</div>
@@ -2018,7 +2513,7 @@ function openSheet(date) {
     <div class="complete-title">¿Completaste hoy?</div>
     <div class="complete-btns">`;
 
-  if (plan.surf) {
+  if (plan.surf || plan.surfOptional) {
     const done = completions.surf;
     body += `<div class="complete-btn ${done ? 'done-surf' : ''}" onclick="toggleComplete('${key}','surf')">
       <span class="complete-btn-label">🏄 Surf</span>
@@ -2042,14 +2537,14 @@ function openSheet(date) {
   if (plan.type === 'mob') {
     const done = completions.mob;
     body += `<div class="complete-btn ${done ? 'done-mob' : ''}" onclick="toggleComplete('${key}','mob')">
-      <span class="complete-btn-label">🧘 Movilidad</span>
+      <span class="complete-btn-label">🧘 ${plan.sessionId ? plan.label : 'Movilidad'}</span>
       <span class="complete-btn-check">${done ? '✓' : ''}</span>
     </div>`;
   }
   if (plan.type === 'rest') {
     const done = completions.rest;
     body += `<div class="complete-btn ${done ? 'done-rest' : ''}" onclick="toggleComplete('${key}','rest')">
-      <span class="complete-btn-label">😴 Descanso activo</span>
+      <span class="complete-btn-label">😴 ${plan.sessionId ? plan.label : 'Descanso activo'}</span>
       <span class="complete-btn-check">${done ? '✓' : ''}</span>
     </div>`;
   }
@@ -2057,16 +2552,20 @@ function openSheet(date) {
   body += `</div></div><hr style="border:none;border-top:1px solid var(--border);margin:4px 0 14px">`;
 
   // GYM
-  if (plan.type === 'gym' && plan.gym) {
+  if (plan.type === 'gym' && (plan.gym || plan.sessionId)) {
     const weekNum = getWeekNumber(date);
     const dow = date.getDay();
+    const isStage = !!plan.sessionId;
+    const stageGym = isStage ? getStageGymBlocks(date, plan) : null;
     const block = getBlock(weekNum);
     const blockLabel = getBlockLabel(weekNum);
     const blockColors = ['var(--surf)', 'var(--gym)', 'var(--trail)'];
     const accSet = getAccessorySet(weekNum);
-    const stagnated = checkStagnation(dow);
+    const stagnated = isStage
+      ? stageGym.blocks.flatMap(b => b.exercises).filter(ex => ex.main && ex.key && suggestWeight(ex.key)?.stagnated).map(ex => ex.name)
+      : checkStagnation(dow);
     const SESSION_DURATION = { 1: 70, 3: 80, 5: 75 };
-    const duration = SESSION_DURATION[dow] || 75;
+    const duration = isStage ? stageGym.duration : (SESSION_DURATION[dow] || 75);
 
     body += `<div class="tabs">
       <div class="tab active" onclick="switchTab(this,'plan')">Programa</div>
@@ -2075,6 +2574,18 @@ function openSheet(date) {
     </div>`;
 
     // Block indicator
+    if (isStage) {
+      const info = getStageWeekInfo(date);
+      body += `<div style="display:flex;align-items:center;gap:8px;margin-bottom:12px;padding:10px 12px;background:var(--bg);border-radius:var(--radius-sm)">
+        <div style="width:8px;height:8px;border-radius:50%;background:var(--gym);flex-shrink:0"></div>
+        <div>
+          <span style="font-size:12px;font-weight:700;color:var(--gym)">${info.stage.name}</span>
+          <span style="font-size:11px;color:var(--muted);margin-left:6px">${stageGym.title}</span>
+        </div>
+      </div>`;
+      body += renderStageObjectiveHtml(date, true);
+      body += `<div class="session-objective"><div class="session-objective-text">Peso: el que te deja terminar cada serie sintiendo que podías hacer <strong>2 repeticiones más</strong>. Si algo duele más de 2/10, salteá ese ejercicio.</div></div>`;
+    } else {
     body += `<div style="display:flex;align-items:center;gap:8px;margin-bottom:12px;padding:10px 12px;background:var(--bg);border-radius:var(--radius-sm)">
       <div style="width:8px;height:8px;border-radius:50%;background:${blockColors[block]};flex-shrink:0"></div>
       <div>
@@ -2084,6 +2595,7 @@ function openSheet(date) {
     </div>`;
 
     body += renderBlockObjectiveHtml(weekNum, true);
+    }
 
     // Stagnation alert
     if (stagnated.length > 0) {
@@ -2098,7 +2610,9 @@ function openSheet(date) {
     // Build dynamic exercise list based on day
     let dynamicBlocks = [];
 
-    if (dow === 1) { // Lunes — Push
+    if (isStage) {
+      dynamicBlocks = stageGym.blocks;
+    } else if (dow === 1) { // Lunes — Push
       dynamicBlocks = [
         { name: 'Entrada en calor', exercises: [
           { name: 'Trote suave o bici', sets: '3 min', tag: '', key: '' },
@@ -2215,6 +2729,7 @@ function openSheet(date) {
       'Bloque Pliométrico':{ label: 'Descanso entre series: 2 min', color: '#3C3489', bg: '#EEEDFE', btnColor: '#3C3489', btnBg: '#EEEDFE', timers: [{ sec: 120, label: '▶ 2 min' }] },
       'Bloque de Fuerza':  { label: 'Squat/muerto: 2–3 min · Accesorios: 90 seg', color: 'var(--trail-dark)', bg: 'var(--trail-light)', btnColor: 'var(--trail-dark)', btnBg: 'var(--trail-light)', timers: [{ sec: 180, label: '▶ 3 min' }, { sec: 90, label: '▶ 90 seg' }] },
       'Core':              { label: 'Descanso entre series: 60 seg', color: 'var(--muted)', bg: 'var(--bg)', btnColor: 'var(--muted)', btnBg: 'var(--rest-light)', timers: [{ sec: 60, label: '▶ 60 seg' }] },
+      'Correctivos':       { label: 'Para la espalda y la rodilla · descanso 60 seg', color: 'var(--muted)', bg: 'var(--bg)', btnColor: 'var(--muted)', btnBg: 'var(--rest-light)', timers: [{ sec: 60, label: '▶ 60 seg' }] },
       'Movilidad final':   null,
     };
 
@@ -2242,8 +2757,12 @@ function openSheet(date) {
             const bg = sug.stagnated ? '#FAEEDA' : 'var(--surf-light)';
             const icon = sug.stagnated ? '⚠️' : '↑';
             weightHint = `<div style="font-size:11px;padding:2px 7px;border-radius:8px;background:${bg};color:${color};margin-top:3px">${icon} ${sug.kg} kg sugerido</div>`;
+          } else if (ex.start != null) {
+            const startTxt = ex.start === 0 ? 'Empezá con tu peso corporal' : `Empezá con ${ex.start} kg`;
+            weightHint = `<div style="font-size:11px;padding:2px 7px;border-radius:8px;background:var(--surf-light);color:var(--surf-dark);margin-top:3px">${startTxt}</div>`;
           }
         }
+        if (ex.note) weightHint += `<div class="ex-sub" style="margin-top:3px">${ex.note}</div>`;
         const totalSets = parseSetCount(ex.sets);
         const trackId = getTrackId(ex);
         const doneSets = setProgress[trackId] || 0;
@@ -2265,7 +2784,9 @@ function openSheet(date) {
       body += `</div>`;
     }
 
-    if (accSet === 1) {
+    if (isStage) {
+      // sin rotación de accesorios en etapas nuevas
+    } else if (accSet === 1) {
       body += `<div style="font-size:12px;color:var(--muted);padding:8px 0;border-top:1px solid var(--border);margin-top:4px">🔄 Rotación B de accesorios activa — semana ${weekNum+1}</div>`;
     } else {
       body += `<div style="font-size:12px;color:var(--muted);padding:8px 0;border-top:1px solid var(--border);margin-top:4px">🔄 Rotación A de accesorios activa — semana ${weekNum+1}</div>`;
@@ -2278,7 +2799,7 @@ function openSheet(date) {
     const savedNote = saved.note || '';
 
     // Collect exercises with weight keys from olympic and strength blocks only
-    const weightedBlockNames = ['Bloque Olímpico', 'Bloque de Fuerza'];
+    const weightedBlockNames = ['Bloque Olímpico', 'Bloque de Fuerza', 'Correctivos'];
     const logExercises = [];
     const seenKeys = new Set();
 
@@ -2320,12 +2841,20 @@ function openSheet(date) {
   if (plan.type === 'trail') {
     const weekNum0 = getWeekNumber(date);
     const weekNum = weekNum0 + 1;
-    const session = getTrailSessionAdjusted(date.getDay(), weekNum0, decisions.trail);
+    const isStage = !!plan.sessionId;
+    const session = isStage ? null : getTrailSessionAdjusted(date.getDay(), weekNum0, decisions.trail);
 
+    if (isStage) {
+      body += `<div class="session-block trail">
+        <div class="session-block-title">🏃 ${plan.label}</div>`;
+      body += renderStageObjectiveHtml(date, true);
+      body += renderStageTrailHtml(date, plan, decisions.trail);
+    } else {
     body += `<div class="session-block trail">
       <div class="session-block-title">🏃 Trail — Semana ${weekNum}</div>`;
 
     body += renderBlockObjectiveHtml(weekNum0, true);
+    }
 
     if (session) {
       const desnivelText = session.desnivelLabel || `${session.desnivelM[0]}–${session.desnivelM[1]} m`;
@@ -2374,8 +2903,21 @@ function openSheet(date) {
       <button class="save-btn" onclick="saveTrail('${key}')">Guardar salida ✓</button>`;
   }
 
+  // REST / MOB de etapas nuevas (contenido definido en la etapa)
+  if ((plan.type === 'rest' || plan.type === 'mob') && plan.sessionId) {
+    const items = plan.items || [];
+    body += `<div class="session-block ${plan.type}">
+      <div class="session-block-title">${plan.type === 'mob' ? '🧘' : '😴'} ${plan.label}</div>
+      ${renderStageObjectiveHtml(date, true)}
+      ${items.map(it => `<div class="ex-row"><div class="ex-info"><div class="ex-name">${it.name}</div>${it.sub ? `<div class="ex-sub">${it.sub}</div>` : ''}</div></div>`).join('')}
+    </div>
+    <div class="log-label">Notas</div>
+    <textarea class="log-textarea" id="noteInput" placeholder="¿Cómo te sentiste? Espalda y rodilla de 0 a 10…">${(savedData[key]||{}).note||''}</textarea>
+    <button class="save-btn" onclick="saveNote('${key}')">Guardar nota ✓</button>`;
+  }
+
   // REST
-  if (plan.type === 'rest') {
+  if (plan.type === 'rest' && !plan.sessionId) {
     body += `<div class="session-block rest">
       <div class="session-block-title">Tarde libre — recuperación</div>
       <div class="ex-row"><div class="ex-info"><div class="ex-name">Sin entrenamiento</div><div class="ex-sub">El jueves es el buffer después del miércoles exigente. Respetarlo es parte del plan.</div></div></div>
@@ -2387,7 +2929,7 @@ function openSheet(date) {
   }
 
   // MOBILITY
-  if (plan.type === 'mob') {
+  if (plan.type === 'mob' && !plan.sessionId) {
     body += `<div class="session-block mob">
       <div class="session-block-title">🧘 Movilidad + Stretching</div>
       <div class="ex-row"><div class="ex-info"><div class="ex-name">Foam roller — piernas completas</div></div><div class="ex-target">10 min</div></div>
@@ -3353,7 +3895,11 @@ function initSettings() {
 // ===== AI EXPORT (Fase 1) =====
 const LIFT_LABELS = {
   snatch: 'Snatch', cleanjerk: 'Clean & jerk', pushjerk: 'Push jerk', olympic: 'Olímpico',
-  squat: 'Front squat', deadlift: 'Peso muerto', bench: 'Press de banca',
+  squat: 'Sentadilla', deadlift: 'Peso muerto rumano', bench: 'Press de banca',
+  powerclean: 'Power clean', bulgara: 'Sentadilla búlgara', leg_ext: 'Extensión de piernas',
+  curl_ez: 'Curl EZ', triceps_oh: 'Tríceps sobre la cabeza', lateral: 'Elevaciones laterales',
+  reardelt: 'Pájaros', farmer: 'Farmer carry', stepup: 'Step-up', row_chest: 'Remo pecho apoyado',
+  hammer: 'Curl martillo', skull: 'Press francés', goblet: 'Sentadilla goblet', rdl_db: 'RDL mancuernas',
   pullups: 'Dominadas', military: 'Press militar', military_db: 'Press militar (mancuernas)', military_bar: 'Press militar (barra)', dips: 'Fondos',
   calves: 'Gemelos', facepull: 'Facepull',
   acc_legs_a: 'Acc. piernas', acc_legs_b: 'Acc. volumen piernas',
@@ -3390,7 +3936,7 @@ function buildAISessions() {
       date: key,
       day: DAYS_ES[date.getDay()],
       week: weekIdx + 1,
-      block: getBlockLabel(weekIdx),
+      block: getPeriodLabel(date),
       planned: plan ? { type: plan.type, label: plan.label, surf: !!plan.surf } : null,
       activities: {},
     };
@@ -3410,11 +3956,17 @@ function buildAISessions() {
     }
     if (comp.trail || dayData.gps || dayData.time || (dayData.note && plan?.type === 'trail')) {
       const weekNum0 = getWeekNumber(date);
-      const trailSession = getTrailSession(date.getDay(), weekNum0);
+      const stageTrail = plan?.sessionId ? getE2TrailSession(plan.session, plan.sw) : null;
+      const trailSession = plan?.sessionId ? null : getTrailSession(date.getDay(), weekNum0);
       session.activities.trail = {
         completed: !!comp.trail,
         label: plan?.label || null,
-        prescription: trailSession ? {
+        prescription: stageTrail ? {
+          type: stageTrail.title,
+          duration_min: stageTrail.minutes,
+          elevation: stageTrail.desnivel,
+          stage_week: plan.sw,
+        } : trailSession ? {
           type: trailSession.type,
           distance_km: trailSession.distanceKm,
           elevation_m: trailSession.desnivelM,

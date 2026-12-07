@@ -1,4 +1,4 @@
-const CACHE = 'esteban-training-v15';
+const CACHE = 'esteban-training-v16';
 const ASSETS = [
   './',
   './index.html',

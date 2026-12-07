@@ -392,4 +392,24 @@ de entrenamiento. Revisá:
 
 ---
 
+## 12. Etapas (desde 2026-12-07)
+
+La app ahora trabaja por **etapas con fecha de inicio** (`STAGES` en `index.html`).
+
+| Etapa | Desde | Motor |
+|---|---|---|
+| E1 — Surf · Gym · Trail | `programStartDate` | Todo lo descrito arriba (WEEK_PLAN, bloques de 4 semanas, `getTrailSession`). No cambia: el historial se ve igual. |
+| E2 — Camino a la carrera | 2026-12-07 | Data-driven: `E2_WEEKS` (semanas 0–8), `E2_DEFAULT_DAYS`, `E2_GYM` (sesiones g1, g2, g3, light_a, light_b, taper) y `getE2TrailSession()`. |
+
+- `getDayPlan(date)` elige la etapa por fecha. Los días de etapas nuevas llevan `sessionId` (por ejemplo `e2_g1`), que también usa el motor de evaluaciones.
+- Semanas: `getWeekStarts()` arma la lista de inicios de semana. Las de E1 se cuentan desde `programStartDate` como antes, y cada etapa nueva arranca semana el día de su inicio. Los chips muestran `W21` (E1) o `E2·3` (etapa 2, semana 3).
+- Volumen: cada semana de etapa tiene `vol` (1 = normal, 0.6 = semana suave, 0.7 = específica), que escala las series de Fuerza, Olímpico y Correctivos.
+- El deload automático "semana 4 de 4" solo aplica a E1. Las etapas nuevas traen sus semanas suaves definidas.
+- Zonas de FC actualizadas a FCmáx 197 (Apple Watch) y reposo ~67: Z2 = 145–158.
+- Peso inicial: si no hay registros en las últimas 4 semanas, se muestra `start` del ejercicio ("Empezá con X kg"). `powerclean` cae al último `cleanjerk`.
+
+**Para empezar otra etapa:** agregar un objeto a `STAGES` con `start: 'AAAA-MM-DD'`, `weeks`, `defaultDays`, `gym` y sesiones de trail. Las etapas anteriores quedan intactas.
+
+---
+
 *Fin del documento.*
